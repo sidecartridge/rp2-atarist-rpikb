@@ -204,12 +204,14 @@ int main_usb_loop(int prev_reset_state, int prev_config_state,
   // If configuration pin is already asserted, jump to configuration
   // immediately. jump_to_booster_app() dispatches usbloop_shutdown_for_jump()
   // via mode_shutdown_for_jump() — no need to call it explicitly here. During
-  // the factory test, CONFIG ends the test first (as a failure).
+  // the factory test, CONFIG ends the test as a failure instead, without
+  // entering Booster.
   if (prev_config_state) {
     if (factory_active()) {
       factory_finish(true);
+    } else {
+      launch_config_cb();
     }
-    launch_config_cb();
   }
 
   // Main loop
@@ -280,8 +282,9 @@ int main_usb_loop(int prev_reset_state, int prev_config_state,
         if (config_state) {
           if (factory_active()) {
             factory_finish(true);
+          } else {
+            launch_config_cb();
           }
-          launch_config_cb();
         }
       }
 

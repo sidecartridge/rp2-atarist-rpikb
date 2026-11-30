@@ -1303,7 +1303,8 @@ def cmd_factory(args: argparse.Namespace) -> int:
 # keys_mask), then uint16 vid and pid.
 FACTORY_LIVE = struct.Struct("<7I2H")
 FACTORY_STATES = ("off", "waiting for all twelve lines", "all twelve held",
-                  "saving the result")
+                  "saving the result", "passed, result saved",
+                  "failed (or the result was not saved)")
 
 
 def print_factory_live() -> None:

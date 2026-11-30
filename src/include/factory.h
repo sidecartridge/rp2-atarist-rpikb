@@ -5,9 +5,13 @@
  * notes which of the keys a, b, c, d and e were typed, records the USB
  * keyboard's VID:PID and watches the twelve joystick lines (GPIO 10-21). It
  * passes once all twelve have read low for 10 seconds in a row and all five
- * letters were typed; CONFIG ends it as a failure. Either way it writes
- * FACTORY_RESULT once and enters Booster the way the CONFIG button does.
- * With FACTORY_MODE 0, or on Croissant, every call is a no-op.
+ * letters were typed; CONFIG ends it as a failure. Either way it saves
+ * FACTORY_RESULT and MODE 255 once and stays in USB mode, with both mode LEDs
+ * on for a pass and blinking for a failure. It never enters Booster itself:
+ * on Atari ST keyboard power the radio cannot start, so Booster shows the
+ * result on the next boot, from micro-USB. After that, CONFIG enters Booster
+ * as in normal USB mode. With FACTORY_MODE 0, or on Croissant, every call is
+ * a no-op.
  */
 
 #ifndef FACTORY_H
@@ -35,6 +39,8 @@ enum {
   FACTORY_STATE_WAITING = 1,
   FACTORY_STATE_HOLDING = 2,
   FACTORY_STATE_SAVING = 3,
+  FACTORY_STATE_PASSED = 4,  // ended, result saved
+  FACTORY_STATE_FAILED = 5,  // ended as a failure, or the save failed
 };
 
 extern volatile factory_live_t factory_live;
@@ -45,8 +51,9 @@ bool factory_init(void);
 
 bool factory_active(void);
 
-// Samples the lines and updates the LEDs. Call from the loop's 20 ms tick,
-// in thread context. Finishes the test (and does not return) on a pass.
+// Samples the lines and updates the LEDs, also after the test has ended.
+// Call from the loop's 20 ms tick, in thread context. Finishes the test on a
+// pass.
 void factory_poll(void);
 
 // A new key press, as a USB HID usage code, was translated to an ST key.
@@ -55,8 +62,9 @@ void factory_note_keystroke(uint8_t hid_code);
 // A USB boot keyboard was mounted.
 void factory_note_keyboard(uint16_t vid, uint16_t pid);
 
-// Writes FACTORY_RESULT (pass=0 when CONFIG ended the test), saves the
-// settings once and enters Booster. Does not return.
+// Ends a running test: writes FACTORY_RESULT (pass=0 when CONFIG ended the
+// test) and MODE 255, saves the settings once and returns. Does nothing when
+// no test is running.
 void factory_finish(bool config_pressed);
 
 #endif  // FACTORY_H
